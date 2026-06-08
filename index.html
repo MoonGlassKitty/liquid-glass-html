@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Liquid Glass Block</title>
+    <style>
+      :root {
+        --glass-radius: 34px;
+        --glass-tint: rgba(255, 255, 255, 0);
+        --glass-border: rgba(255, 255, 255, 0.64);
+        --glass-shadow: rgba(16, 36, 52, 0.13);
+        --glass-inner-dark: rgba(0, 0, 0, 0.07);
+        --glass-inner-light: rgba(255, 255, 255, 0.22);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+      }
+
+      body {
+        overflow-x: hidden;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        color: rgba(14, 35, 48, 0.86);
+        background:
+          radial-gradient(circle at 18% 24%, rgba(77, 181, 238, 0.45), transparent 30%),
+          radial-gradient(circle at 80% 26%, rgba(255, 111, 160, 0.36), transparent 28%),
+          radial-gradient(circle at 68% 78%, rgba(117, 214, 186, 0.42), transparent 34%),
+          linear-gradient(135deg, #f7fbff 0%, #fdfdf9 100%);
+      }
+
+      .ribbon {
+        position: absolute;
+        width: min(980px, 86vw);
+        height: 120px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, rgba(31, 147, 214, 0.42), rgba(255, 82, 153, 0.42));
+        filter: blur(0.5px);
+      }
+
+      .ribbon.one {
+        top: 22vh;
+        left: -10vw;
+        transform: rotate(-18deg);
+      }
+
+      .ribbon.two {
+        top: 86vh;
+        right: -18vw;
+        transform: rotate(16deg);
+      }
+
+      .ribbon.three {
+        top: 152vh;
+        left: 12vw;
+        transform: rotate(-10deg);
+      }
+
+      .scroll-scene {
+        position: relative;
+        min-height: 230vh;
+        padding: 10vh 9vw;
+      }
+
+      .sample-strip {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(180px, 1fr));
+        gap: 22px;
+        margin: 18vh 0;
+      }
+
+      .sample-tile {
+        min-height: 150px;
+        border-radius: 22px;
+        background:
+          linear-gradient(135deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.08)),
+          var(--tile-color);
+        box-shadow:
+          0 12px 34px rgba(18, 48, 68, 0.08),
+          0 0 0 1px rgba(255, 255, 255, 0.36) inset;
+      }
+
+      .sample-tile:nth-child(2n) {
+        transform: translateY(52px);
+      }
+
+      .sample-tile:nth-child(3n) {
+        transform: translateY(-36px);
+      }
+
+      .liquid-glass-def {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .glass-panel {
+        width: min(560px, calc(100vw - 48px));
+        min-height: 300px;
+        overflow: hidden;
+        border: 1px solid var(--glass-border);
+        border-radius: var(--glass-radius);
+        background: var(--glass-tint);
+        box-shadow:
+          0 22px 70px var(--glass-shadow),
+          0 1px 20px var(--glass-inner-dark) inset,
+          0 -1px 18px var(--glass-inner-light) inset;
+        isolation: isolate;
+      }
+
+      .glass-panel::before {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        z-index: 1;
+        border-radius: calc(var(--glass-radius) - 1px);
+        background:
+          linear-gradient(110deg, rgba(255, 255, 255, 0.16), transparent 26%, transparent 72%, rgba(255, 255, 255, 0.08)),
+          radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.12), transparent 34%);
+        pointer-events: none;
+      }
+
+      .glass-panel::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        backdrop-filter: url(#liquid-glass-panel);
+        -webkit-backdrop-filter: url(#liquid-glass-panel);
+        pointer-events: none;
+      }
+
+      .glass-stage {
+        position: fixed;
+        top: 42%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+
+      .glass-controls {
+        position: fixed;
+        top: 74%;
+        left: 50%;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        isolation: isolate;
+        transform: translateX(-50%);
+      }
+
+      .glass-control {
+        position: relative;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.62);
+        background: rgba(255, 255, 255, 0);
+        box-shadow:
+          0 10px 30px rgba(16, 36, 52, 0.09),
+          0 1px 13px rgba(0, 0, 0, 0.055) inset,
+          0 -1px 11px rgba(255, 255, 255, 0.24) inset;
+        color: rgba(14, 35, 48, 0.78);
+        font: inherit;
+        font-weight: 760;
+        isolation: isolate;
+        transform: translateZ(0);
+      }
+
+      .glass-control::before {
+        content: "";
+        position: absolute;
+        inset: 1px;
+        z-index: 1;
+        border-radius: inherit;
+        background:
+          linear-gradient(120deg, rgba(255, 255, 255, 0.16), transparent 34%, rgba(255, 255, 255, 0.07)),
+          radial-gradient(circle at 28% 0%, rgba(255, 255, 255, 0.14), transparent 42%);
+        pointer-events: none;
+      }
+
+      .glass-control::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      .glass-control > span {
+        position: relative;
+        z-index: 2;
+      }
+
+      .glass-control.pill {
+        width: 154px;
+        height: 44px;
+        border-radius: 22px;
+      }
+
+      .glass-control.pill::after {
+        backdrop-filter: url(#liquid-glass-pill);
+        -webkit-backdrop-filter: url(#liquid-glass-pill);
+      }
+
+      .glass-control.circle {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+      }
+
+      .glass-control.circle::after {
+        backdrop-filter: url(#liquid-glass-circle);
+        -webkit-backdrop-filter: url(#liquid-glass-circle);
+      }
+
+      .glass-content {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        gap: 18px;
+        padding: 38px;
+      }
+
+      .glass-title {
+        margin: 0;
+        font-size: 34px;
+        line-height: 1;
+        letter-spacing: 0;
+      }
+
+      .glass-copy {
+        max-width: 34ch;
+        margin: 0;
+        color: rgba(14, 35, 48, 0.62);
+        font-size: 16px;
+        line-height: 1.7;
+      }
+
+      .glass-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 12px;
+      }
+
+      .glass-pill {
+        height: 34px;
+        padding: 0 15px;
+        border: 1px solid rgba(255, 255, 255, 0.58);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        box-shadow:
+          0 1px 9px rgba(14, 35, 48, 0.045),
+          0 1px 10px rgba(255, 255, 255, 0.26) inset;
+        color: rgba(14, 35, 48, 0.72);
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="liquid-glass-def" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="liquid-glass-panel" color-interpolation-filters="sRGB" x="-16%" y="-16%" width="132%" height="132%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.2" result="blurred-source" />
+          <feImage
+            id="liquid-glass-panel-image"
+            x="0"
+            y="0"
+            width="560"
+            height="300"
+            preserveAspectRatio="none"
+            result="displacement-map"
+          />
+          <feDisplacementMap
+            id="liquid-glass-panel-displacement"
+            in="blurred-source"
+            in2="displacement-map"
+            scale="18"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+        <filter id="liquid-glass-pill" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="blurred-source" />
+          <feImage id="liquid-glass-pill-image" x="0" y="0" width="154" height="44" preserveAspectRatio="none" result="displacement-map" />
+          <feDisplacementMap id="liquid-glass-pill-displacement" in="blurred-source" in2="displacement-map" scale="12" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+        <filter id="liquid-glass-circle" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1" result="blurred-source" />
+          <feImage id="liquid-glass-circle-image" x="0" y="0" width="44" height="44" preserveAspectRatio="none" result="displacement-map" />
+          <feDisplacementMap id="liquid-glass-circle-displacement" in="blurred-source" in2="displacement-map" scale="10" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+
+    <main class="scroll-scene" aria-hidden="true">
+      <div class="ribbon one"></div>
+      <div class="ribbon two"></div>
+      <div class="ribbon three"></div>
+      <div class="sample-strip">
+        <div class="sample-tile" style="--tile-color: rgba(65, 171, 231, 0.42)"></div>
+        <div class="sample-tile" style="--tile-color: rgba(244, 95, 151, 0.38)"></div>
+        <div class="sample-tile" style="--tile-color: rgba(98, 218, 180, 0.4)"></div>
+        <div class="sample-tile" style="--tile-color: rgba(112, 125, 238, 0.34)"></div>
+      </div>
+      <div class="sample-strip">
+        <div class="sample-tile" style="--tile-color: rgba(255, 187, 82, 0.42)"></div>
+        <div class="sample-tile" style="--tile-color: rgba(54, 181, 212, 0.36)"></div>
+        <div class="sample-tile" style="--tile-color: rgba(229, 101, 190, 0.34)"></div>
+        <div class="sample-tile" style="--tile-color: rgba(95, 211, 131, 0.34)"></div>
+      </div>
+    </main>
+
+    <div class="glass-stage">
+      <section class="glass-panel" aria-label="Liquid Glass example">
+        <div class="glass-content">
+          <h1 class="glass-title">Liquid Glass</h1>
+          <p class="glass-copy">背景可以滚动，白色填充接近透明，模糊很小，方便观察折射和边缘细节。</p>
+          <div class="glass-row" aria-hidden="true">
+            <span class="glass-pill">blur</span>
+            <span class="glass-pill">distortion</span>
+            <span class="glass-pill">inner light</span>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="glass-controls" aria-label="Glass controls">
+      <button class="glass-control circle" type="button" data-glass-filter="circle"><span>‹</span></button>
+      <button class="glass-control pill" type="button" data-glass-filter="pill"><span>播放</span></button>
+      <button class="glass-control circle" type="button" data-glass-filter="circle"><span>›</span></button>
+    </div>
+    <script>
+      const GLASS_DPR = 0.2
+      const GLASS_THICKNESS = 120
+      const GLASS_REFRACTIVE_INDEX = 1.34
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value))
+      }
+
+      function convexSquircle(value) {
+        return Math.pow(1 - Math.pow(1 - value, 4), 1 / 4)
+      }
+
+      function computeRefractionProfile(bezelWidth, samples = 160) {
+        const inverseIndex = 1 / GLASS_REFRACTIVE_INDEX
+
+        function refract(normalX, normalY) {
+          const discriminant = 1 - inverseIndex * inverseIndex * (1 - normalY * normalY)
+          if (discriminant < 0) return null
+          const root = Math.sqrt(discriminant)
+          return [
+            -(inverseIndex * normalY + root) * normalX,
+            inverseIndex - (inverseIndex * normalY + root) * normalY
+          ]
+        }
+
+        return Array.from({ length: samples }, (_entry, index) => {
+          const t = index / samples
+          const curve = convexSquircle(t)
+          const delta = 0.0001
+          const derivative = (convexSquircle(t + delta) - curve) / delta
+          const normalLength = Math.sqrt(derivative * derivative + 1)
+          const ray = refract(-derivative / normalLength, -1 / normalLength)
+
+          if (!ray || Math.abs(ray[1]) < 0.0001) return 0
+          return ray[0] * ((curve * bezelWidth + GLASS_THICKNESS) / ray[1])
+        })
+      }
+
+      function imageDataToUrl(imageData) {
+        const canvas = document.createElement('canvas')
+        canvas.width = imageData.width
+        canvas.height = imageData.height
+        const context = canvas.getContext('2d')
+        context.putImageData(imageData, 0, 0)
+        return canvas.toDataURL()
+      }
+
+      function createDisplacementMap(width, height, radius, bezelWidth, scaleRatio) {
+        const imageWidth = Math.max(1, Math.round(width * GLASS_DPR))
+        const imageHeight = Math.max(1, Math.round(height * GLASS_DPR))
+        const imageData = new ImageData(imageWidth, imageHeight)
+        new Uint32Array(imageData.data.buffer).fill(0xff008080)
+
+        const outerRadius = Math.round(radius * GLASS_DPR)
+        const bezel = Math.round(bezelWidth * GLASS_DPR)
+        const outerRadiusSq = outerRadius ** 2
+        const outerFeatherSq = (outerRadius + 1) ** 2
+        const innerRadiusSq = Math.max(0, outerRadius - bezel) ** 2
+        const contentWidth = imageWidth - outerRadius * 2
+        const contentHeight = imageHeight - outerRadius * 2
+        const profile = computeRefractionProfile(bezelWidth)
+        const maxDisplacement = Math.max(...profile.map((value) => Math.abs(value)), 1)
+
+        for (let y = 0; y < imageHeight; y += 1) {
+          for (let x = 0; x < imageWidth; x += 1) {
+            const edgeX = x < outerRadius ? x - outerRadius : x >= imageWidth - outerRadius ? x - outerRadius - contentWidth : 0
+            const edgeY =
+              y < outerRadius ? y - outerRadius : y >= imageHeight - outerRadius ? y - outerRadius - contentHeight : 0
+            const distanceSq = edgeX * edgeX + edgeY * edgeY
+
+            if (distanceSq > outerFeatherSq || distanceSq < innerRadiusSq) continue
+
+            const distance = Math.max(0.0001, Math.sqrt(distanceSq))
+            const feather =
+              distanceSq < outerRadiusSq
+                ? 1
+                : 1 -
+                  (distance - Math.sqrt(outerRadiusSq)) /
+                    (Math.sqrt(outerFeatherSq) - Math.sqrt(outerRadiusSq))
+            const depth = outerRadius - distance
+            const profileIndex = clamp(Math.floor((depth / Math.max(1, bezel)) * profile.length), 0, profile.length - 1)
+            const refraction = profile[profileIndex] || 0
+            const dx = -(edgeX / distance) * (refraction / Math.max(1, maxDisplacement))
+            const dy = -(edgeY / distance) * (refraction / Math.max(1, maxDisplacement))
+            const dataIndex = (y * imageWidth + x) * 4
+
+            imageData.data[dataIndex] = clamp(128 + dx * 127 * feather, 0, 255)
+            imageData.data[dataIndex + 1] = clamp(128 + dy * 127 * feather, 0, 255)
+            imageData.data[dataIndex + 2] = 0
+            imageData.data[dataIndex + 3] = 255
+          }
+        }
+
+        return {
+          url: imageDataToUrl(imageData),
+          scale: maxDisplacement * scaleRatio
+        }
+      }
+
+      function updateSurfaceFilter(selector, imageSelector, displacementSelector, options) {
+        const surface = document.querySelector(selector)
+        const image = document.querySelector(imageSelector)
+        const displacement = document.querySelector(displacementSelector)
+        if (!surface || !image || !displacement) return
+
+        const rect = surface.getBoundingClientRect()
+        const width = Math.round(rect.width)
+        const height = Math.round(rect.height)
+        const map = createDisplacementMap(width, height, options.radius, options.bezelWidth, options.scaleRatio)
+        image.setAttribute('href', map.url)
+        image.setAttribute('width', String(width))
+        image.setAttribute('height', String(height))
+        displacement.setAttribute('scale', String(map.scale))
+      }
+
+      function updateLiquidGlassFilter() {
+        updateSurfaceFilter('.glass-panel', '#liquid-glass-panel-image', '#liquid-glass-panel-displacement', {
+          radius: 34,
+          bezelWidth: 24,
+          scaleRatio: 1.18
+        })
+        updateSurfaceFilter('.glass-control.pill', '#liquid-glass-pill-image', '#liquid-glass-pill-displacement', {
+          radius: 22,
+          bezelWidth: 18,
+          scaleRatio: 1
+        })
+        updateSurfaceFilter('.glass-control.circle', '#liquid-glass-circle-image', '#liquid-glass-circle-displacement', {
+          radius: 22,
+          bezelWidth: 15,
+          scaleRatio: 1.1
+        })
+      }
+
+      updateLiquidGlassFilter()
+      window.addEventListener('resize', updateLiquidGlassFilter)
+    </script>
+  </body>
+</html>
